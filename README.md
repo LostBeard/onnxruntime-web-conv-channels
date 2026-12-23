@@ -25,7 +25,7 @@ ONNX Runtime has fixed this: [#32928](https://github.com/microsoft/onnxruntime/i
 | 1.30.0 | **wrong** | |
 | 1.31.0-dev.20260914-8d85527a0 | **wrong** | used by Transformers.js 4.3.2 |
 | 1.31.0-dev.20260918-bc8e7ed75 | **wrong** | |
-| 1.31.1 | **wrong** | latest on npm, used by the main branch of Transformers.js (4.4.0-next.1) |
+| 1.31.1 | **wrong** | latest on npm, used by Transformers.js 4.4.0-next.2 |
 | 1.32.0-dev.20261030-b5fe413d0 | right | the first version on npm with the fix |
 | 1.33.0-dev.20261112-74f861c52 | right | |
 
