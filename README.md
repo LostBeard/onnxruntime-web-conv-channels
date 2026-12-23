@@ -31,12 +31,39 @@ ONNX Runtime has fixed this: [#32928](https://github.com/microsoft/onnxruntime/i
 
 ## Results
 
-"Wrong" lists the numbers of input channels with a wrong result, of 3, 4, 5, 6, 8, 9, 12, 15 and 99. The last two columns are the average difference
-of the transparency between `wasm` and `webgpu` for `Xenova/modnet`.
+Every device with WebGPU gives the same wrong results, so this does not depend on the GPU. Tested 2026-12-23, all but the first on real devices of
+BrowserStack. NVIDIA and AMD were not tested.
 
-| Device | Browser | GPU | Wrong, 1.31.1 | Wrong, 1.32.0-dev | modnet, Transformers.js 4.3.2 | modnet, 1.32.0-dev |
-|---|---|---|---|---|---|---|
-| PC, Windows 10 | Chrome 159 | Intel Iris Plus 640 | 6, 9, 15, 99 | none | 23.70 % | 0.00 % |
+"Wrong" lists the numbers of input channels with a wrong result, of 3, 4, 5, 6, 8, 9, 12, 15 and 99. 1.31.0-dev.20260914 gives the same as 1.31.1 on
+each of them.
+
+| Device | Browser | GPU | Wrong, 1.31.1 | Wrong, 1.32.0-dev.20261030 |
+|---|---|---|---|---|
+| PC, Windows 10 | Chrome 159 | Intel Iris Plus 640 | 6, 9, 15, 99 | none |
+| Mac, Golden Gate | Chrome 159 | Apple M6 | 6, 9, 15, 99 | none |
+| Mac, Golden Gate | Safari 27.0 | Apple | 6, 9, 15, 99 | none |
+| Mac, Sonoma | Chrome 159 | Apple M1 | 6, 9, 15, 99 | none |
+| Mac, Ventura | Chrome 159 | Intel UHD Graphics 630 | 6, 9, 15, 99 | none |
+| iPhone 17 | Safari 26.5 | Apple | 6, 9, 15, 99 | none |
+| iPhone 15 | Safari 26.2 | Apple | 6, 9, 15, 99 | none |
+| Google Pixel 11 | Chrome 152 | PowerVR C-Series CXTP-48-1536 | 6, 9, 15, 99 | none |
+| Google Pixel 10 | Chrome 152 | PowerVR D-Series DXT-48-1536 | 6, 9, 15, 99 | none |
+| Google Pixel 9 | Chrome 152 | ARM Mali-G715 | 6, 9, 15, 99 | none |
+| Samsung Galaxy Tab S11 | Chrome 152 | ARM Mali-G925-Immortalis MC12 | 6, 9, 15, 99 | none |
+| Samsung Galaxy S26 | Chrome 152 | Qualcomm Adreno 840 | 6, 9, 15, 99 | none |
+| Samsung Galaxy S26 Ultra | Chrome 152 | Qualcomm Adreno 840 | 6, 9, 15, 99 | none |
+| OnePlus 13R | Chrome 152 | Qualcomm Adreno 750 | 6, 9, 15, 99 | none |
+
+No WebGPU, so no result: Samsung Galaxy S24 (Android 14, Xclipse 940) and a Windows 11 virtual machine.
+
+`Xenova/modnet`, average difference of the transparency between `wasm` and `webgpu`:
+
+| Device | Transformers.js 4.3.2 | with 1.32.0-dev.20261030 |
+|---|---|---|
+| PC, Intel Iris Plus 640, Chrome 159 | 23.70 % | 0.00 % |
+| Mac, Apple M6, Chrome 159 | 23.75 % | 0.00 % |
+| Google Pixel 9, Chrome 152 | 23.80 % | 0.00 % |
+| iPhone 18 Pro, Safari 27.2 | 23.83 % | 0.00 % |
 
 ## What it does
 

@@ -7,6 +7,7 @@ td { font-variant-numeric: tabular-nums; }
 .ok { color: var(--ok); }
 .bad { color: var(--bad); font-weight: 600; }
 .muted { color: var(--muted); }
+@media (max-width: 600px) { table { font-size: 12px; } th, td { padding-right: 8px; } th { overflow-wrap: anywhere; } }
 .pictures { display: flex; flex-wrap: wrap; gap: 16px; }
 figure { margin: 0; }
 canvas { display: block; max-height: 420px; max-width: 100%; background: repeating-conic-gradient(#c9d1d0 0 25%, #f2f5f4 0 50%) 0 0 / 22px 22px; }
