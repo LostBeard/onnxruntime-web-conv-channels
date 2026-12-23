@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transformers.js: background removal is wrong on WebGPU</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Background removal is wrong on WebGPU</h1>
+<p>Transformers.js 4.3.2 with <code>Xenova/modnet</code>, which has a <code>Conv</code> with 99 input channels. The same model and photo on
+<code>wasm</code> and <code>webgpu</code>.</p>
+<p>ONNX Runtime Web: <a href="model.html">the one of Transformers.js 4.3.2</a> | <a href="model.html?ort=1.31.1">1.31.1</a> |
+<a href="model.html?ort=1.32.0-dev.20261030-b5fe413d0">1.32.0-dev.20261030, has the fix</a> | <a href="index.html">The Conv alone</a></p>
+<p id="status">Loading, 25 MB for the model...</p>
+<div class="pictures"></div>
+<script>
+// ?ort=VERSION replaces the ONNX Runtime of Transformers.js
+const version = new URLSearchParams(location.search).get('ort') ?? '1.31.0-dev.20260914-8d85527a0', cdn = 'https://cdn.jsdelivr.net/npm';
+const map = document.createElement('script');
+map.type = 'importmap';
+map.textContent = JSON.stringify({ imports: {
+  '@huggingface/transformers': `${cdn}/@huggingface/transformers@4.3.2/dist/transformers.web.min.js`,
+  'onnxruntime-web/webgpu': `${cdn}/onnxruntime-web@${version}/dist/ort.webgpu.min.mjs`,
+  'onnxruntime-common': `${cdn}/onnxruntime-common@1.31.1/dist/esm/index.js`,
+} });
+document.head.append(map);
+</script>
+<script type="module">
+const results = window.results = { ort: version, difference: null, error: null, done: false };
+const status = document.getElementById('status');
+try {
+  const { pipeline, env } = await import('@huggingface/transformers');
+  const photo = 'https://huggingface.co/datasets/Xenova/transformers.js-docs/resolve/main/portrait-of-woman_small.jpg';
+  const alpha = {};
+  for (const device of ['wasm', 'webgpu']) {
+    const remove = await pipeline('background-removal', 'Xenova/modnet', { device, dtype: 'fp32' });
+    const cutout = await remove(photo);
+    alpha[device] = cutout.data.filter((_, i) => i % 4 === 3);
+    const figure = document.createElement('figure'), caption = document.createElement('figcaption'), canvas = document.createElement('canvas');
+    canvas.width = cutout.width;
+    canvas.height = cutout.height;
+    canvas.getContext('2d').drawImage(cutout.toCanvas(), 0, 0);
+    caption.textContent = device;
+    figure.append(canvas, caption);
+    document.querySelector('.pictures').append(figure);
+    await remove.dispose();
+  }
+  results.ort = env.backends.onnx.versions.web;
+  results.difference = alpha.wasm.reduce((sum, value, i) => sum + Math.abs(value - alpha.webgpu[i]), 0) / alpha.wasm.length / 2.55;
+  status.textContent = `onnxruntime-web ${results.ort}: the transparency differs by ${results.difference.toFixed(2)} % on average.`;
+  status.className = results.difference < 1 ? 'ok' : 'bad';
+} catch (e) {
+  results.error = status.textContent = String(e?.message ?? e);
+}
+results.done = true;
+</script>
+</body>
+</html>

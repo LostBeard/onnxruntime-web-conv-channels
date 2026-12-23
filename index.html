@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>onnxruntime-web: WebGPU Conv reads the wrong input channels</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>WebGPU Conv reads the wrong input channels</h1>
+<p>One 3x3 <code>Conv</code> with 4 output channels, and all weights 1. Input channel 1 is filled with 1, channel 2 with 2, and so on, so each
+output value has to be 9 * (1 + 2 + ... + channels). With <code>onnxruntime-web</code> up to 1.31.1 the result on WebGPU is wrong when the number of
+input channels is a multiple of 3, but not of 4, and more than 3.</p>
+<p><a href="model.html">What it does to background removal in Transformers.js</a> | <a href="https://github.com/LostBeard/onnxruntime-web-conv-channels">Source and results</a></p>
+<p id="gpu" class="muted"></p>
+<table><thead></thead><tbody></tbody></table>
+<p id="status">Running...</p>
+<script type="module">
+const versions = {
+  '1.31.0-dev.20260914-8d85527a0': 'in Transformers.js 4.3.2',
+  '1.31.1': 'latest on npm',
+  '1.32.0-dev.20261030-b5fe413d0': 'has the fix',
+};
+const channels = [3, 4, 5, 6, 8, 9, 12, 15, 99];
+const results = window.results = { gpu: null, wrong: {}, error: null, done: false };
+const status = document.getElementById('status');
+
+async function run(ort, count, provider) {
+  const x = Float32Array.from({ length: count * 25 }, (_, i) => Math.floor(i / 25) + 1);   // 5x5 pixels for each channel
+  const session = await ort.InferenceSession.create(`models/conv-${count}.onnx`, { executionProviders: [provider] });
+  const { y } = await session.run({ x: new ort.Tensor('float32', x, [1, count, 5, 5]) });
+  const values = [...new Set(y.data)];   // 4 channels of 3x3 pixels, all have to be the same
+  await session.release();
+  return values;
+}
+
+try {
+  const adapter = await navigator.gpu?.requestAdapter();
+  if (!adapter) throw new Error('This browser has no WebGPU adapter.');
+  const { vendor, architecture, description, isFallbackAdapter } = adapter.info;
+  results.gpu = [vendor, architecture, description, isFallbackAdapter ? '(software)' : ''].filter(Boolean).join(' ');
+  document.getElementById('gpu').textContent = `GPU: ${results.gpu}`;
+  document.querySelector('thead').innerHTML = `<tr><th>Input channels</th><th>Expected</th><th>wasm</th>${Object.entries(versions).map(([v, note]) => `<th>webgpu, ${v}<br><small>${note}</small></th>`).join('')}</tr>`;
+  const rows = channels.map(count => {
+    const row = document.querySelector('tbody').insertRow();
+    row.insertCell().textContent = count;
+    row.insertCell().textContent = 9 * count * (count + 1) / 2;
+    return row;
+  });
+  const show = (row, count, values) => {
+    const right = values.length === 1 && values[0] === 9 * count * (count + 1) / 2, cell = row.insertCell();
+    cell.textContent = values.length > 3 ? `${values.length} different values` : values.join(', ');
+    cell.className = right ? 'ok' : 'bad';
+    return right;
+  };
+  for (const version of Object.keys(versions)) {
+    status.textContent = `Running onnxruntime-web ${version}...`;
+    const ort = await import(`https://cdn.jsdelivr.net/npm/onnxruntime-web@${version}/dist/ort.webgpu.min.mjs`);
+    if (version === Object.keys(versions)[0]) for (const [i, count] of channels.entries()) show(rows[i], count, await run(ort, count, 'wasm'));
+    results.wrong[version] = [];
+    for (const [i, count] of channels.entries()) if (!show(rows[i], count, await run(ort, count, 'webgpu'))) results.wrong[version].push(count);
+  }
+  status.textContent = 'Done.';
+} catch (e) {
+  results.error = status.textContent = String(e?.message ?? e);
+}
+results.done = true;
+</script>
+</body>
+</html>
