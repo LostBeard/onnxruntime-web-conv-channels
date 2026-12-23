@@ -19,6 +19,8 @@ ONNX Runtime has fixed this: [#32928](https://github.com/microsoft/onnxruntime/i
 [#33432](https://github.com/microsoft/onnxruntime/pull/33432) the fix (2026-10-19), and it is in ONNX Runtime 1.32.0. On 2026-12-23 the latest
 `onnxruntime-web` on npm is still 1.31.1, which does not have it.
 
+Transformers.js: [huggingface/transformers.js#2023](https://github.com/huggingface/transformers.js/issues/2023) asks for a version with the fix.
+
 | onnxruntime-web | 6 and 99 input channels | |
 |---|---|---|
 | 1.24.3 | **wrong** | the oldest version tested |
